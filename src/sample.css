@@ -1,0 +1,232 @@
+.sample {
+  background: var(--background);
+  color: var(--text);
+  font: var(--body);
+  letter-spacing: var(--body-tracking);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--pad);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.sample .display {
+  font: var(--display);
+  letter-spacing: var(--display-tracking);
+}
+.sample :is(h2, h3) {
+  font: var(--heading);
+  letter-spacing: var(--heading-tracking);
+}
+.sample small {
+  font: var(--caption);
+  letter-spacing: var(--caption-tracking);
+}
+.sample .row,
+.sample .stack {
+  gap: var(--gap);
+}
+.sample .cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.sample[data-device='mid'] .cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sample[data-device='small'] .cards {
+  grid-template-columns: 1fr;
+}
+.sample .bars {
+  height: 80px;
+  display: flex;
+  gap: 3%;
+  align-items: end;
+}
+.bars i {
+  background: var(--primary);
+  flex: 1;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.sample .banner {
+  height: 150px;
+  border-radius: var(--radius);
+}
+.sample .stage {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+}
+.example {
+  --space: calc(var(--pad) * var(--factor));
+  transition: all var(--timing);
+  min-width: 0;
+  max-width: 100%;
+  accent-color: var(--accent-color);
+}
+.example :is(button, input, textarea, select, article, .paint, dialog, table, fieldset) {
+  color: var(--text);
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: var(--line) solid var(--border);
+  box-shadow: var(--shadow);
+  padding: calc(var(--space) * 0.5) var(--space);
+  max-width: 100%;
+  min-height: calc(var(--control) * var(--factor));
+  transition: all var(--timing);
+}
+.example :is(button, .paint, label, legend, th) {
+  font: var(--type);
+  letter-spacing: var(--track);
+}
+.example :is(button, .paint) {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+  color: var(--button-text);
+  display: inline-flex;
+  align-items: center;
+}
+.example[data-variant='Outline'] :is(button, .paint),
+.example button[aria-pressed='false']:not([data-kind='Button'] button) {
+  background: var(--surface);
+  color: var(--accent-color);
+}
+.example[data-variant='Soft'] :is(button, .paint, article) {
+  background: color-mix(in srgb, var(--accent-color) 15%, var(--surface));
+  color: var(--text);
+}
+.example :is(button:hover, input:hover, select:hover),
+.example[data-state='Hover'] {
+  filter: brightness(0.87);
+}
+.example :focus-visible,
+.example[data-state='Focus'],
+.example[data-state='Selected'] {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 3px;
+}
+.example[data-state='Disabled'],
+.example[data-state='Loading'] {
+  opacity: 0.55;
+}
+.example[data-state='Active'],
+.example button:active {
+  transform: scale(0.96);
+}
+.example[data-state='Error'] :is(input, textarea) {
+  border-color: var(--error);
+}
+.example [role='alert'] {
+  color: var(--error);
+  display: block;
+}
+.example label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  align-items: center;
+}
+.example input:is([type='radio'], [type='checkbox']) {
+  min-height: 0;
+  width: 1.2em;
+  height: 1.2em;
+  padding: 0;
+}
+.example input[role='switch'] {
+  appearance: none;
+  background: var(--border);
+  border-radius: 2em;
+  width: 2.4em;
+  cursor: pointer;
+}
+.example input[role='switch']:before {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  height: 100%;
+  width: 50%;
+  background: var(--surface);
+}
+.example input[role='switch']:checked {
+  background: var(--accent-color);
+}
+.example input[role='switch']:checked:before {
+  margin-left: auto;
+}
+.example article,
+.example dialog[open] {
+  display: grid;
+  gap: var(--gap);
+  padding: var(--space);
+}
+.example dialog {
+  margin: auto;
+}
+.example :is(dialog[open], .reveal),
+.example[data-kind='Dropdown'] article {
+  animation: reveal var(--timing) backwards;
+}
+@keyframes reveal {
+  from {
+    opacity: 0.25;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+.example[data-variant='Outline'] :is(input, textarea, select, article, table) {
+  border-color: var(--accent-color);
+}
+.example[data-variant='Soft'] :is(input, textarea, select, table) {
+  background: color-mix(in srgb, var(--accent-color) 12%, var(--surface));
+}
+.example[data-kind='Card'][data-custom='true'] > article > h3 {
+  color: var(--accent-color);
+}
+.example[data-kind='Card'][data-custom='true'] > article > h3 {
+  font: var(--type);
+  letter-spacing: var(--track);
+}
+.example input:focus-visible,
+.example textarea:focus-visible {
+  border-color: var(--accent-color);
+}
+.example[data-state='Loading']:after {
+  content: 'Loading…';
+  display: block;
+}
+.example[data-kind='Button'][data-state='Loading']:after {
+  display: none;
+}
+.example input[role='switch']:before {
+  transition: margin var(--timing);
+}
+.example table {
+  width: 100%;
+  text-align: left;
+}
+.example td,
+.example th {
+  border-bottom: var(--line) solid var(--border);
+  padding: var(--space);
+}
+.tip[data-open='true'] span {
+  display: block;
+}
+.tip span {
+  background: var(--text);
+  color: var(--surface);
+  padding: var(--space);
+  border-radius: var(--radius);
+}
+@container (max-width:430px) {
+  .sample .cards {
+    grid-template-columns: 1fr !important;
+  }
+}
