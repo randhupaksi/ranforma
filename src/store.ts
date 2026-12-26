@@ -25,13 +25,16 @@ type State = {
   items: Record<string, Session>;
   favorites: Favorite[];
   message: string;
+  messageType: NoticeType;
 };
+export type NoticeType = 'info' | 'success' | 'error';
 export const useStore = create<State>(() => ({
   ready: false,
   unavailable: false,
   items: {},
   favorites: [],
   message: '',
+  messageType: 'info',
 }));
 const db = new Dexie('ranforma');
 if (import.meta.hot) import.meta.hot.dispose(() => db.close());
@@ -39,10 +42,16 @@ db.version(1).stores({ projects: 'id', favorites: 'id' });
 const projects: Table<Project, string> = db.table('projects');
 const favorites: Table<Favorite, string> = db.table('favorites');
 let timer: ReturnType<typeof setTimeout>;
-export function notify(message: string) {
+const previewTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const autosaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+export function notify(message: string, messageType: NoticeType = 'info') {
   clearTimeout(timer);
-  useStore.setState({ message });
+  useStore.setState({ message, messageType });
   timer = setTimeout(() => useStore.setState({ message: '' }), 4000);
+}
+export function dismissNotice() {
+  clearTimeout(timer);
+  useStore.setState({ message: '' });
 }
 const fresh = (project: Project): Session => ({
   project,
@@ -90,7 +99,8 @@ export async function initialize() {
           schema.shape.colors.safeParse(s.colors).success,
       ),
     });
-    if (invalid) notify('Some local projects could not be read. Their stored data was preserved.');
+    if (invalid)
+      notify('Some local projects could not be read. Their stored data was preserved.', 'error');
   } catch {
     useStore.setState({ unavailable: true });
   } finally {
@@ -102,7 +112,7 @@ function put(id: string, session: Session) {
   useStore.setState((state) => ({ items: { ...state.items, [id]: session } }));
 }
 let pending = Promise.resolve();
-function save(session: Session) {
+function save(session: Session, successMessage = 'Changes saved automatically') {
   const project = {
     ...session.project,
     updated: Math.max(Date.now(), session.project.updated + 1),
@@ -124,9 +134,18 @@ function save(session: Session) {
     } catch {
       status = 'Save failed · Retry';
     }
-    if (get(id)?.project === project) {
-      put(id, { ...get(id), status });
-      if (status === 'Saved locally' && !get(id).draft && !get(id).recovery) cacheDraft(id);
+    const current = get(id);
+    if (current?.project === project) {
+      const displayStatus =
+        status === 'Saved locally' && current.draft
+          ? schema.safeParse(current.draft).success
+            ? 'Saving changes…'
+            : 'Fix invalid values to autosave'
+          : status;
+      put(id, { ...current, status: displayStatus });
+      if (status === 'Saved locally' && !current.draft && !current.recovery) cacheDraft(id);
+      if (status === 'Saved locally' && successMessage) notify(successMessage, 'success');
+      if (status !== 'Saved locally') notify(status, 'error');
     }
   });
 }
@@ -153,7 +172,7 @@ export function createProject(
     id,
     updated: Date.now(),
   };
-  save(fresh(project));
+  save(fresh(project), 'Project created');
   return id;
 }
 export function rename(id: string, name: string) {
@@ -166,61 +185,112 @@ export function setTheme(id: string, theme: Theme) {
 }
 export function previewPage(id: string, page: Project['page']) {
   const s = get(id);
-  put(id, { ...s, preview: page });
+  if (!s) return;
+  put(id, { ...s, preview: page, status: 'Saving…' });
+  clearTimeout(previewTimers.get(id));
+  previewTimers.set(
+    id,
+    setTimeout(() => {
+      previewTimers.delete(id);
+      const current = get(id);
+      if (current?.preview === page) updateProject(id, { page }, 'Preview saved automatically');
+    }, 450),
+  );
 }
 type Extras = Pick<Project, 'starred' | 'page' | 'snapshots' | 'brands' | 'motions' | 'reports'>;
-export function updateProject(id: string, patch: Partial<Extras>) {
+export function updateProject(id: string, patch: Partial<Extras>, successMessage?: string) {
   const s = get(id);
   if (!s) return;
   const project = { ...s.project, ...patch };
   if (!projectSchema.safeParse(project).success)
-    return notify('Check the project settings and limits.');
-  save({ ...s, project });
+    return notify('Check the project settings and limits.', 'error');
+  save({ ...s, project }, successMessage);
 }
 function cacheDraft(id: string, draft?: Tokens) {
   try {
     if (draft) sessionStorage.setItem('rf-draft:' + id, JSON.stringify(draft));
     else sessionStorage.removeItem('rf-draft:' + id);
   } catch {
-    if (draft) notify('Draft recovery unavailable. Apply and back up before leaving.');
+    if (draft)
+      notify('Draft recovery unavailable. Keep this tab open and download a backup.', 'error');
   }
 }
 export function recover(id: string, restore: boolean) {
   const s = get(id);
   if (!s.recovery) return;
   if (!restore) cacheDraft(id);
-  put(id, { ...s, recovery: undefined, draft: restore ? s.recovery : undefined });
+  const recovered = s.recovery;
+  put(id, { ...s, recovery: undefined, draft: undefined });
+  if (restore) {
+    stage(id, recovered);
+    notify('Recovered edits will save automatically.');
+  }
 }
 export function stage(id: string, patch?: Partial<Tokens>) {
   const s = get(id);
-  if (s.recovery) return notify('Restore or dismiss the recovered draft first.');
+  if (s.recovery) return notify('Restore or dismiss the recovered draft first.', 'error');
   const draft = patch ? { ...(s.draft ?? s.project.tokens), ...patch } : undefined;
-  put(id, { ...s, draft });
-  if (!draft || schema.safeParse(draft).success) cacheDraft(id, draft);
+  clearTimeout(autosaveTimers.get(id));
+  autosaveTimers.delete(id);
+  if (!draft) {
+    put(id, { ...s, draft: undefined, status: 'Saved locally' });
+    cacheDraft(id);
+    return;
+  }
+  const valid = schema.safeParse(draft).success;
+  put(id, {
+    ...s,
+    draft,
+    status: valid ? 'Saving changes…' : 'Fix invalid values to autosave',
+  });
+  if (valid) cacheDraft(id, draft);
+  if (!valid) return;
+  autosaveTimers.set(
+    id,
+    setTimeout(() => {
+      autosaveTimers.delete(id);
+      const current = get(id);
+      if (current?.draft && schema.safeParse(current.draft).success) commit(id, 'apply', true);
+    }, 650),
+  );
 }
-export function commit(id: string, action: 'past' | 'future' | 'apply') {
+export function commit(id: string, action: 'past' | 'future' | 'apply', automatic = false) {
+  if (action !== 'apply') {
+    clearTimeout(autosaveTimers.get(id));
+    autosaveTimers.delete(id);
+  }
   const s = get(id);
   const tokens = action === 'apply' ? s.draft : s[action].at(-1);
   if (!tokens || !schema.safeParse(tokens).success)
-    return notify('Check breakpoints, column placement and color references.');
+    return notify('Check breakpoints, column placement and color references.', 'error');
   const current = s.project.tokens;
-  save({
-    ...s,
-    project: { ...s.project, tokens },
-    draft: undefined,
-    past: action === 'past' ? s.past.slice(0, -1) : [...s.past.slice(-49), current],
-    future:
-      action === 'future' ? s.future.slice(0, -1) : action === 'past' ? [...s.future, current] : [],
-  });
-  notify(
+  save(
+    {
+      ...s,
+      project: { ...s.project, tokens },
+      draft: undefined,
+      past: action === 'past' ? s.past.slice(0, -1) : [...s.past.slice(-49), current],
+      future:
+        action === 'future'
+          ? s.future.slice(0, -1)
+          : action === 'past'
+            ? [...s.future, current]
+            : [],
+    },
     action === 'apply'
-      ? 'Changes applied'
+      ? automatic
+        ? 'Changes saved automatically'
+        : 'Changes saved locally'
       : action === 'past'
         ? 'Change undone'
         : 'Change restored',
   );
 }
 export async function removeProject(id: string) {
+  clearTimeout(autosaveTimers.get(id));
+  clearTimeout(previewTimers.get(id));
+  autosaveTimers.delete(id);
+  previewTimers.delete(id);
   await pending;
   try {
     if (!useStore.getState().unavailable)
@@ -236,7 +306,7 @@ export async function removeProject(id: string) {
     useStore.setState({ items });
     notify('Project deleted');
   } catch {
-    notify('Could not delete this version. Check storage or reload after backing up.');
+    notify('Could not delete this version. Check storage or reload after backing up.', 'error');
   }
 }
 export async function favorite(name: string, colors: Tokens['colors'], remove?: string) {
@@ -249,7 +319,7 @@ export async function favorite(name: string, colors: Tokens['colors'], remove?: 
     }));
     notify(remove ? 'Favorite removed' : 'Palette saved in favorites');
   } catch {
-    notify('Storage unavailable. Could not update favorites.');
+    notify('Storage unavailable. Could not update favorites.', 'error');
   }
 }
 export async function readBackup(file: File) {
@@ -274,7 +344,7 @@ export function download(name: string, content: string) {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     notify('Download requested');
   } catch {
-    notify('Download unavailable. Try copying the contents.');
+    notify('Download unavailable. Try copying the contents.', 'error');
   }
 }
 export const backup = (p: Project) =>
@@ -284,6 +354,6 @@ export async function copy(value: string) {
     await navigator.clipboard.writeText(value);
     notify('Copied to clipboard');
   } catch {
-    notify('Copy blocked. Check clipboard permission.');
+    notify('Copy blocked. Check clipboard permission.', 'error');
   }
 }

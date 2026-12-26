@@ -1,0 +1,435 @@
+.publication {
+  --cobalt: #2449ca;
+  --lemon: #ffe16a;
+  --lilac: #dbd1fa;
+  --mint: #c2eedb;
+  --print-space: clamp(38px, 5vw, 74px);
+}
+.publication
+  :is(.tour, .lab, .answers, .people, .ledger, .outputs, .ribbons, .lookbook, .typeprint) {
+  padding-block: var(--print-space);
+  border-top: 1px solid var(--rule);
+}
+.publication
+  :is(
+    .lab,
+    .press,
+    .answers,
+    .people,
+    .ledger,
+    .outputs,
+    .ribbons,
+    .lookbook,
+    .typeprint,
+    .film-copy
+  )
+  h2 {
+  font-size: clamp(32px, 4.3vw, 62px);
+  line-height: 1;
+  letter-spacing: -0.065em;
+  margin: 14px 0 24px;
+  text-wrap: balance;
+}
+.publication
+  :is(.tour, .lab, .answers, .press, .people, .ledger, .outputs, .ribbons, .typeprint)
+  p:not(.eyebrow) {
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.5;
+  max-width: 50ch;
+}
+.tour-title {
+  text-align: center;
+  margin-bottom: 38px;
+}
+.tour-title .eyebrow {
+  justify-content: center;
+}
+.tour-title p {
+  margin: auto;
+}
+.tour-title h1 {
+  font-size: clamp(54px, 8.6vw, 124px);
+  letter-spacing: -0.085em;
+  line-height: 1;
+  margin: 12px auto 20px;
+}
+.tour-title h1 em {
+  color: var(--cobalt);
+}
+.film,
+.lab,
+.press,
+.outputs,
+.typeprint,
+.answers,
+.people > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(24px, 5vw, 76px);
+}
+.film {
+  grid-template-columns: 1.25fr 1fr;
+  background: var(--subtle);
+  gap: 0;
+  border-radius: 20px 20px 0 0;
+  overflow: hidden;
+}
+.film-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(360px, 34vw, 500px);
+  background: var(--lemon);
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.orbit-print {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: -1;
+}
+.orbit-print i {
+  position: absolute;
+  width: 106%;
+  height: 51%;
+  border: 2px solid var(--paint);
+  border-radius: 50%;
+}
+.flyer,
+.paint-card {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 7px var(--ink);
+  border-radius: 14px;
+  display: grid;
+  gap: 16px;
+}
+.flyer {
+  width: 60%;
+  padding: 5%;
+  transform: rotate(-7deg);
+}
+.flyer strong {
+  font-size: clamp(32px, 8cqw, 66px);
+  line-height: 0.94;
+  letter-spacing: -0.075em;
+}
+.flyer span,
+.people article span,
+.press a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--paint);
+  width: fit-content;
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+.frame-1 {
+  transform: rotate(6deg);
+}
+.frame-2 {
+  transform: none;
+  width: min(220px, 68%);
+  border: 6px solid var(--ink);
+  border-radius: 28px;
+  min-height: 308px;
+  align-content: center;
+}
+.frame-2 strong {
+  font-size: 34px;
+}
+.paint-card {
+  position: absolute;
+  right: 8%;
+  bottom: 13%;
+  padding: 14px;
+  transform: rotate(-9deg);
+  font: 600 15px monospace;
+}
+.paint-card i {
+  background: var(--paint);
+  height: 60px;
+}
+.film-copy {
+  padding: clamp(24px, 4vw, 64px);
+}
+.film-copy .row,
+.lab .row,
+.press :is(button, a),
+.outputs p {
+  margin-top: 24px;
+}
+.film-art pre,
+.outputs pre {
+  color: var(--mint);
+  background: var(--ink);
+  max-width: 94%;
+  padding: clamp(14px, 3vw, 44px);
+  font-size: clamp(13px, 1.4vw, 20px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+}
+.reel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.reel button {
+  border-radius: 0;
+  min-height: 64px;
+  font-size: 18px;
+}
+.reel button small {
+  color: inherit;
+  font-family: monospace;
+}
+.reel button[aria-pressed='true'],
+.reel button[aria-pressed='true']:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lab > div:last-child {
+  min-height: 260px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border-radius: 50%;
+}
+.lab strong {
+  font: italic clamp(54px, 7vw, 106px) Georgia;
+  letter-spacing: -0.08em;
+}
+.lab input {
+  width: 110px;
+}
+.press {
+  background: var(--cobalt);
+  color: white;
+  padding: var(--print-space);
+  margin-bottom: 28px;
+}
+.press :is(a, button) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.press a:hover {
+  color: var(--app-text-link-hover);
+}
+.answers {
+  align-items: start;
+  grid-template-columns: 2fr 3fr;
+}
+.answers details {
+  border-bottom: 1px solid var(--rule);
+  padding: 20px 0;
+}
+.answers summary {
+  cursor: pointer;
+  font-size: clamp(18px, 1.8vw, 25px);
+  font-weight: bold;
+  letter-spacing: -0.035em;
+}
+.answers p {
+  margin-top: 14px;
+}
+.people > div {
+  gap: 0;
+  align-items: stretch;
+}
+.people article {
+  padding: clamp(24px, 4vw, 58px);
+  background: var(--lilac);
+}
+.people h3 {
+  font: italic clamp(26px, 3vw, 42px) Georgia;
+  margin-bottom: 14px;
+}
+.people article + article {
+  background: var(--ink);
+  color: var(--paper);
+}
+.people article span {
+  background: var(--cobalt);
+  color: white;
+  margin-top: 30px;
+}
+.people article code {
+  display: block;
+  color: var(--mint);
+  margin-top: 30px;
+  overflow-wrap: anywhere;
+}
+.ledger > div {
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 50px 1fr 1fr 2fr;
+  gap: 20px;
+  padding: 24px 0;
+  align-items: baseline;
+}
+.ledger h3 {
+  font-size: clamp(24px, 2.8vw, 38px);
+}
+.typeprint > div:last-child {
+  padding: clamp(14px, 3vw, 40px);
+  background: var(--lilac);
+  transform: rotate(-2deg);
+}
+.typeprint > div:last-child > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  font-family: Georgia;
+}
+.typeprint .row {
+  margin-top: 22px;
+}
+.lookbook > div {
+  display: grid;
+  grid-template-columns: 0.75fr repeat(3, 1fr);
+  gap: 18px;
+  align-items: center;
+  border-top: 1px solid var(--rule);
+  padding: 24px 0;
+}
+.lookbook h3 {
+  font-size: clamp(22px, 2.5vw, 34px);
+}
+.lookbook button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  padding: 10px;
+  font-size: 17px;
+}
+.mini {
+  height: 150px;
+  grid-column: 1/-1;
+  display: flex;
+  gap: 5%;
+  justify-content: center;
+  align-items: center;
+  background: var(--mint);
+  font-size: 95px;
+  font-weight: bold;
+  line-height: 1;
+  overflow: hidden;
+}
+.print-1 {
+  background: var(--lemon);
+  color: var(--cobalt);
+  font-size: 130px;
+}
+.print-2 {
+  background: var(--ink);
+  color: var(--paper);
+  font: italic 100px Georgia;
+}
+.mini:has(i) {
+  align-items: flex-end;
+  padding: 10%;
+  background: var(--lilac);
+}
+.mini i {
+  width: 14%;
+  background: var(--cobalt);
+  border-radius: 20px 20px 0 0;
+}
+.print-4 i {
+  background: var(--ink);
+  border-radius: 0;
+}
+.print-5 i {
+  background: var(--app-action-danger);
+}
+.ribbons p {
+  margin-bottom: 24px;
+}
+.ribbons button {
+  width: 100%;
+  border-radius: 0;
+  border-width: 1px 0 0;
+  padding: 16px 0;
+  font-size: clamp(25px, 4vw, 62px);
+  letter-spacing: -0.055em;
+  justify-content: space-between;
+}
+.ribbons button span {
+  display: flex;
+  margin-left: auto;
+  margin-right: 4%;
+}
+.ribbons i {
+  width: clamp(32px, 5vw, 76px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin-left: -10px;
+}
+.publication .hero-demo {
+  scroll-margin-top: 18px;
+}
+@media (max-width: 800px) {
+  .film,
+  .lab,
+  .press,
+  .outputs,
+  .typeprint,
+  .answers,
+  .people > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lookbook > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .lookbook h3 {
+    grid-column: 1/-1;
+    margin-bottom: 12px;
+  }
+  .lookbook button {
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    overflow-wrap: anywhere;
+  }
+  .mini {
+    width: 100%;
+    height: 105px;
+    font-size: 54px;
+  }
+  .ledger > div {
+    grid-template-columns: 34px 1fr;
+    gap: 8px;
+  }
+  .ledger strong,
+  .ledger p {
+    grid-column: 2;
+  }
+  .reel button {
+    font-size: 14px;
+    flex-direction: column;
+    padding: 6px 2px;
+  }
+  .film-art {
+    min-height: 330px;
+  }
+  .flyer {
+    width: min(75%, 320px);
+  }
+  .film-copy .row {
+    flex-wrap: nowrap;
+  }
+  .typeprint > div:last-child {
+    transform: none;
+  }
+}

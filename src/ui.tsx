@@ -1,8 +1,18 @@
-import { useId, type ReactNode } from 'react';
-import { Check as CheckIcon, ChevronDown, ChevronUp, Copy, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Check as CheckIcon,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Info,
+  TriangleAlert,
+  X,
+} from 'lucide-react';
 import { Select as RadixSelect } from 'radix-ui';
 import { copy } from './store';
-import { useEffect, useRef } from 'react';
+import type { NoticeType } from './store';
 import type { Theme, Tokens } from './model';
 export type StudioProps = {
   project: import('./model').Project;
@@ -16,27 +26,76 @@ export function Modal({
   title,
   close,
   children,
+  className,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
     return () => el.close();
   }, []);
   return (
-    <dialog className="modal" aria-label={title} ref={ref} onCancel={close}>
+    <dialog
+      className={['modal', className].filter(Boolean).join(' ')}
+      aria-labelledby={headingId}
+      ref={ref}
+      onCancel={close}
+    >
       <div className="row spread">
-        <h2>{title}</h2>
+        <h2 id={headingId}>{title}</h2>
         <button aria-label="Close" onClick={close}>
           <X />
         </button>
       </div>
       {children}
     </dialog>
+  );
+}
+export function Toast({
+  message,
+  type = 'info',
+  dismiss,
+}: {
+  message: string;
+  type?: NoticeType;
+  dismiss: () => void;
+}) {
+  const [container, setContainer] = useState<HTMLElement>(() => document.body);
+  useEffect(() => {
+    const syncContainer = () =>
+      setContainer(document.querySelector('dialog[open]') ?? document.body);
+    syncContainer();
+    const observer = new MutationObserver(syncContainer);
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['open'],
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, []);
+  if (!message) return null;
+  const Icon = type === 'success' ? CheckCircle2 : type === 'error' ? TriangleAlert : Info;
+  return createPortal(
+    <div
+      className="toast"
+      data-type={type}
+      role={type === 'error' ? 'alert' : 'status'}
+      aria-atomic="true"
+    >
+      <Icon aria-hidden="true" />
+      <span>{message}</span>
+      <button aria-label="Dismiss notification" onClick={dismiss}>
+        <X aria-hidden="true" />
+      </button>
+    </div>,
+    container,
   );
 }
 type SelectOption<T extends string> = T | { value: T; label: string; disabled?: boolean };
@@ -60,8 +119,14 @@ export function Select<T extends string>({
   className?: string;
 }) {
   const id = `select-label-${useId()}`;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement>();
+  useEffect(() => {
+    const dialog = rootRef.current?.closest('dialog');
+    if (dialog) setPortalContainer(dialog);
+  }, []);
   return (
-    <div className={['select-field', className].filter(Boolean).join(' ')}>
+    <div ref={rootRef} className={['select-field', className].filter(Boolean).join(' ')}>
       <span id={id} className="select-label">
         {label}
       </span>
@@ -76,7 +141,7 @@ export function Select<T extends string>({
             <ChevronDown size={16} />
           </RadixSelect.Icon>
         </RadixSelect.Trigger>
-        <RadixSelect.Portal>
+        <RadixSelect.Portal container={portalContainer}>
           <RadixSelect.Content
             className="select-content"
             position="popper"
@@ -87,6 +152,14 @@ export function Select<T extends string>({
               <ChevronUp size={15} />
             </RadixSelect.ScrollUpButton>
             <RadixSelect.Viewport className="select-viewport">
+              {value === '' &&
+                !options.some(
+                  (option) => (typeof option === 'string' ? option : option.value) === '',
+                ) && (
+                  <RadixSelect.Item className="select-item" value={emptyValue} disabled>
+                    <RadixSelect.ItemText>{placeholder ?? 'Choose an option'}</RadixSelect.ItemText>
+                  </RadixSelect.Item>
+                )}
               {options.map((option) => {
                 const item = typeof option === 'string' ? { value: option, label: option } : option;
                 return (
