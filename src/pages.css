@@ -30,8 +30,7 @@
 }
 .web-page button:not(.example *):is(:hover, [aria-pressed='true']) {
   background: var(--tint);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: color-mix(in srgb, var(--text) 72%, var(--primary));
 }
 .web-page :focus-visible {
   outline: 3px solid var(--primary);
@@ -192,6 +191,32 @@
   gap: var(--gap);
   align-items: center;
 }
+.dash-metrics article {
+  font-variant-numeric: tabular-nums;
+}
+.dash-metrics .metric-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--tint);
+  padding: 3px 9px;
+  border-radius: var(--radius);
+}
+.dash-metrics article > small,
+.dash-title small {
+  color: color-mix(in srgb, var(--text) 78%, var(--surface));
+}
+.dash-page .web-links {
+  background: var(--background);
+  padding: 4px;
+  border-radius: var(--radius);
+  gap: 4px;
+}
+.dash-page .web-links button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--onPrimary);
+  text-decoration: none;
+}
 .web-avatar {
   display: grid;
   place-items: center;
@@ -213,21 +238,41 @@
   gap: 2%;
   min-height: 175px;
   overflow: auto;
+  font-variant-numeric: tabular-nums;
+  background: repeating-linear-gradient(to top, transparent 0 39px, var(--border) 39px 40px);
+  background-position: 0 -24px;
 }
 .weekly > div {
   flex: 1;
   text-align: center;
-  min-width: 32px;
+  min-width: 5ch;
 }
 .weekly i {
-  background: var(--primary);
+  background: color-mix(in srgb, var(--primary) 48%, var(--surface));
   display: block;
   border-radius: var(--radius) var(--radius) 0 0;
   margin: 5px auto;
-  width: 70%;
+  width: min(70%, 56px);
+  transition: height var(--timing);
 }
+.weekly i[data-peak='true'],
 .weekly i:hover {
-  background: var(--accent);
+  background: var(--primary);
+}
+.visitor-key small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.visitor-key small::before {
+  content: '';
+  width: 0.7em;
+  height: 0.7em;
+  background: var(--primary);
+  border-radius: 50%;
+}
+.visitor-key small:last-child::before {
+  background: var(--border);
 }
 .ring {
   width: min(132px, 100%);
@@ -238,6 +283,7 @@
   margin: auto;
 }
 .ring b {
+  font: var(--heading);
   background: var(--surface);
   border-radius: 50%;
   width: 75%;

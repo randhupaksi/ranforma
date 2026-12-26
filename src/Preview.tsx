@@ -1,13 +1,31 @@
 import { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import {
+  ArrowUpRight,
+  LayoutDashboard,
+  Maximize2,
+  Minimize2,
+  Monitor,
+  PanelsTopLeft,
+  Scan,
+  Smartphone,
+  Tablet,
+  ScanSearch,
+} from 'lucide-react';
 import { gradient, type ComponentName, templates, type Template } from './model';
 import { Example, Surface, type SampleProps } from './Sample';
 import { Check, Range, Select, type StudioProps } from './ui';
 import { defaultPage, variantFor, variants, type PageSettings, changes } from './model';
 import { Landing, Dashboard } from './FullPages';
-import { previewPage, updateProject, useStore } from './store';
+import { previewPage, useStore } from './store';
 import './pages.css';
+
+const viewports = [
+  { name: 'Fit', icon: Scan, width: null },
+  { name: 'Mobile', icon: Smartphone, width: 375 },
+  { name: 'Tablet', icon: Tablet, width: 768 },
+  { name: 'Desktop', icon: Monitor, width: 1280 },
+];
 export function Scene({
   t,
   theme,
@@ -102,7 +120,7 @@ function PageFrame({
     const observer = new ResizeObserver(([entry]) => measure(Math.round(entry.contentRect.width)));
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [page.target, page.variant]);
   const width = fit && available ? Math.min(1920, available) : page.width;
   return (
     <div className="canvas">
@@ -111,20 +129,14 @@ function PageFrame({
       </small>
       <div
         className="scroll page-window"
+        key={page.target + page.variant}
         ref={ref}
         tabIndex={0}
         role="region"
         aria-label={label + ' ' + theme + ' page'}
       >
         <div style={{ width: fit ? 'min(100%, 1920px)' : width, margin: 'auto' }}>
-          <Scene
-            key={page.target + page.variant}
-            t={t}
-            theme={theme}
-            width={width}
-            template={page.target}
-            page={page}
-          />
+          <Scene t={t} theme={theme} width={width} template={page.target} page={page} />
         </div>
       </div>
     </div>
@@ -171,6 +183,71 @@ export function Preview({
   function select(target: Template) {
     change({ target, variant: variantFor(target), headline: '', detail: '' });
   }
+  const viewportButtons = viewports.map(({ name, icon: Icon, width }) => (
+    <button
+      key={name}
+      title={compact ? name : undefined}
+      aria-pressed={width === null ? fit : !fit && page.width === width}
+      onClick={() => {
+        resize(width === null);
+        change({ fit: width === null, width: width ?? page.width });
+      }}
+    >
+      {compact && <Icon aria-hidden="true" />}
+      <span className={compact ? 'sr-only' : undefined}>{name}</span>
+    </button>
+  ));
+  const picker = (
+    <div className="row page-picker">
+      <div className="row family-tabs" role="group" aria-label="Full pages">
+        {(['Dashboard', 'Landing page'] as const).map((x) => (
+          <button
+            key={x}
+            aria-pressed={target === x}
+            onClick={() => {
+              if (target !== x) select(x);
+            }}
+          >
+            {x === 'Dashboard' ? (
+              <LayoutDashboard aria-hidden="true" />
+            ) : (
+              <PanelsTopLeft aria-hidden="true" />
+            )}
+            {x}
+          </button>
+        ))}
+      </div>
+      {variants[target].length > 1 && (
+        <Select
+          label="Page variant"
+          value={page.variant}
+          options={variants[target]}
+          set={(variant) => change({ variant, headline: '', detail: '' })}
+        />
+      )}
+      {(!compact || variants[target].length === 1) && (
+        <Select
+          className="more-screens"
+          label="Other screens"
+          value={variants[target].length === 1 ? target : ''}
+          options={templates.filter((x) => variants[x].length === 1)}
+          set={select}
+          placeholder="Choose screen"
+        />
+      )}
+    </div>
+  );
+  const expandButton = (
+    <button
+      onClick={() => {
+        toggleTools(false);
+        expand(!full);
+      }}
+    >
+      {full ? <Minimize2 /> : <Maximize2 />}
+      {full ? 'Exit' : 'Expand'}
+    </button>
+  );
   const sectionNames =
     target === 'Dashboard'
       ? [
@@ -195,53 +272,25 @@ export function Preview({
         toggleTools(false);
       }}
       className={
-        full
-          ? 'stack full' + (!tools ? ' focused' : '')
-          : 'stack preview-workbench' + (tools ? ' tools-open' : '')
+        compact
+          ? 'stack overview-preview' + (full ? ' full' : '')
+          : full
+            ? 'stack full' + (!tools ? ' focused' : '')
+            : 'stack preview-workbench' + (tools ? ' tools-open' : '')
       }
     >
       <div className="row spread preview-header">
-        {compact ? (
-          <h2>Live preview</h2>
-        ) : (
-          <div className="row page-picker">
-            <div className="row family-tabs" role="group" aria-label="Full pages">
-              {(['Dashboard', 'Landing page'] as const).map((x) => (
-                <button
-                  key={x}
-                  aria-pressed={target === x}
-                  onClick={() => {
-                    if (target !== x) select(x);
-                  }}
-                >
-                  {x}
-                </button>
-              ))}
-            </div>
-
-            {variants[target].length > 1 && (
-              <Select
-                label="Page variant"
-                value={page.variant}
-                options={variants[target]}
-                set={(variant) => change({ variant, headline: '', detail: '' })}
-              />
-            )}
-            <Select
-              className="more-screens"
-              label="Other screens"
-              value={variants[target].length === 1 ? target : ''}
-              options={templates
-                .filter((x) => variants[x].length === 1)
-                .map((x) => ({ value: x, label: x }))}
-              set={select}
-              placeholder="Choose screen"
-            />
-          </div>
-        )}
+        {compact ? <h2>Live preview</h2> : picker}
         <div className="row preview-actions">
           {compact ? (
-            <button onClick={() => go('preview')}>Explore templates</button>
+            <button
+              onClick={() => {
+                previewPage(p.id, { ...page, fit });
+                go('preview');
+              }}
+            >
+              Open studio <ArrowUpRight />
+            </button>
           ) : (
             <>
               <button
@@ -262,19 +311,11 @@ export function Preview({
               >
                 {tools ? 'Hide tools' : 'View tools'}
               </button>
-              <button
-                onClick={() => {
-                  toggleTools(false);
-                  expand(!full);
-                }}
-              >
-                {full ? <Minimize2 /> : <Maximize2 />}
-                {full ? 'Exit' : 'Expand'}
-              </button>
+              {expandButton}
             </>
           )}
           <button
-            className="black"
+            className="button-primary"
             onClick={() => {
               previewPage(p.id, page);
               go(
@@ -298,34 +339,24 @@ export function Preview({
               );
             }}
           >
-            Inspect
+            {compact && <ScanSearch />} Inspect
           </button>
         </div>
       </div>
-      {!compact && (
+      {compact ? (
+        <div className="row spread overview-toolbar">
+          {picker}
+          <div className="row spread overview-viewport">
+            <div className="row" role="group" aria-label="Preview width">
+              {viewportButtons}
+            </div>
+            {expandButton}
+          </div>
+        </div>
+      ) : (
         <>
           <div className="row view-bar">
-            <button
-              aria-pressed={fit}
-              onClick={() => {
-                resize(true);
-                change({ fit: true });
-              }}
-            >
-              Fit
-            </button>
-            {['Mobile', 'Tablet', 'Desktop'].map((k, i) => (
-              <button
-                key={k}
-                aria-pressed={!fit && page.width === [375, 768, 1280][i]}
-                onClick={() => {
-                  resize(false);
-                  change({ fit: false, width: [375, 768, 1280][i] });
-                }}
-              >
-                {k}
-              </button>
-            ))}
+            {viewportButtons}
             <Range
               label={fit ? 'Custom width (px)' : 'Viewport (px)'}
               min={Math.min(320, page.width)}
@@ -337,7 +368,7 @@ export function Preview({
               }}
             />
             <Check
-              label="Compare themes"
+              label="Compare light and dark"
               value={both}
               set={(v) => {
                 compare(v);
@@ -420,12 +451,9 @@ export function Preview({
                   )}
                 </div>
                 <div className="row">
-                  <button onClick={() => updateProject(p.id, { page: { ...page, fit } })}>
-                    Save as project default
-                  </button>
                   <small>
-                    Stores the page and selected viewport separately from token drafts. Changing
-                    variant resets the title and supporting text.
+                    Page content, sections, and viewport save automatically. Changing the variant
+                    resets the title and supporting text.
                   </small>
                 </div>
               </div>

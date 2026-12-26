@@ -7,6 +7,8 @@ import {
   Activity,
   ShoppingBag,
   Kanban,
+  TrendingDown,
+  TrendingUp,
 } from 'lucide-react';
 import { Example, type SampleProps } from './Sample';
 import type { PageSettings } from './model';
@@ -279,7 +281,9 @@ export function Dashboard({ page, t, theme }: Props) {
   const [tasks, move] = useState([0, 0, 1, 1, 2]);
   const props = { t, theme };
   const current = period === 'This week';
-  const values = data.values.map((v, i) => (current ? v : Math.round(v * [0.82, 0.91, 1.12][i])));
+  const lastWeek = data.values.map((v, i) => Math.round(v * [0.82, 0.91, 1.12][i]));
+  const values = current ? data.values : lastWeek;
+  const comparison = current ? lastWeek : data.values;
   const rows = data.names
     .map((name, i) => ({ name, value: Math.round(values[0] * [0.36, 0.28, 0.17, 0.12, 0.07][i]) }))
     .filter((r) => r.name.toLowerCase().includes(search.toLowerCase()));
@@ -318,14 +322,25 @@ export function Dashboard({ page, t, theme }: Props) {
         page.sections.map((section) => (
           <div key={section}>
             {section === 'Highlights' ? (
-              <div className="web-features">
-                {data.metrics.map((name, i) => (
-                  <Example key={name} {...props} kind="Card">
-                    <small>{name}</small>
-                    <h3>{values[i].toLocaleString('en-US')}</h3>
-                    <small>{period}</small>
-                  </Example>
-                ))}
+              <div className="web-features dash-metrics">
+                {data.metrics.map((name, i) => {
+                  const delta = (values[i] / comparison[i] - 1) * 100;
+                  const Trend = delta < 0 ? TrendingDown : TrendingUp;
+                  return (
+                    <Example key={name} {...props} kind="Card">
+                      <small>{name}</small>
+                      <h3>{values[i].toLocaleString('en-US')}</h3>
+                      <div className="row">
+                        <small className="metric-change">
+                          <Trend aria-hidden="true" />
+                          {delta > 0 ? '+' : ''}
+                          {delta.toFixed(1)}%
+                        </small>
+                        <small>vs {current ? 'last week' : 'this week'}</small>
+                      </div>
+                    </Example>
+                  );
+                })}
               </div>
             ) : section === 'Details' ? (
               style === 'Projects' ? (
@@ -390,8 +405,8 @@ export function Dashboard({ page, t, theme }: Props) {
                     <div className="weekly">
                       {points.map((n, i) => (
                         <div key={i}>
-                          <small>{Math.round((n * values[0]) / 100)}</small>
-                          <i style={{ height: n * 4 }} />
+                          <small>{Math.round((n * values[0]) / 100).toLocaleString('en-US')}</small>
+                          <i data-peak={n === Math.max(...points)} style={{ height: n * 4 }} />
                           <small>{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'][i]}</small>
                         </div>
                       ))}
@@ -410,7 +425,10 @@ export function Dashboard({ page, t, theme }: Props) {
                     >
                       <b>{current ? 72 : 63}%</b>
                     </div>
-                    <small>{period}</small>
+                    <div className="row spread visitor-key">
+                      <small>Returning · {current ? 72 : 63}%</small>
+                      <small>New · {current ? 28 : 37}%</small>
+                    </div>
                   </Example>
                 </div>
               )

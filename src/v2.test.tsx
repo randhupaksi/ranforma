@@ -102,6 +102,60 @@ it('keeps only valid session drafts and clears discarded work', () => {
   stage(id);
   expect(sessionStorage.getItem(key)).toBeNull();
 });
+it('switches full pages in overview and keeps the selected viewport in the studio', async () => {
+  const id = open('overview');
+  await screen.findByText('Workspace insights');
+  await choose('Page variant', 'Projects');
+  expect(screen.getByText('Project overview')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Landing page' }));
+  expect(screen.getByText('Every release, in sync.')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+  await choose('Page variant', 'Creative');
+  fireEvent.click(screen.getByRole('button', { name: 'Mobile' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Exit' }));
+  expect(screen.getByText('Identity in motion.')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Open studio' }));
+  await screen.findByText('Reset view');
+  expect(screen.getByRole('combobox', { name: 'Page variant' })).toHaveTextContent('Creative');
+  expect(screen.getByRole('button', { name: 'Mobile' })).toHaveAttribute('aria-pressed', 'true');
+  await waitFor(() =>
+    expect(project(id).page).toMatchObject({
+      target: 'Landing page',
+      variant: 'Creative',
+      fit: false,
+      width: 375,
+    }),
+  );
+});
+it('edits a color role in place and keeps the user on Overview', async () => {
+  const id = open('overview');
+  await screen.findByText('Workspace insights');
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit primary role color' }));
+  expect(await screen.findByRole('dialog', { name: 'primary color' })).toBeVisible();
+  fireEvent.change(screen.getByRole('textbox', { name: 'HEX value' }), {
+    target: { value: '#123456' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Use color' }));
+  await waitFor(() => expect(semantic(project(id).tokens, 'light').primary).toBe('#123456'));
+  expect(location.pathname).toBe('/project/' + id + '/overview');
+});
+it('shows a helpful placeholder for an optional preview screen selector', async () => {
+  open('preview');
+  await screen.findByText('Workspace insights');
+  expect(await screen.findByRole('combobox', { name: 'Other screens' })).toHaveTextContent(
+    'Choose screen',
+  );
+});
+it('returns focus to the mobile studio menu after Escape', async () => {
+  open('overview');
+  const toggle = await screen.findByRole('button', { name: 'Studios' });
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const menu = screen.getByRole('complementary');
+  fireEvent.keyDown(menu, { key: 'Escape', code: 'Escape' });
+  await waitFor(() => expect(toggle).toHaveFocus());
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
 it('supports six full-page variants and carries a custom mobile page to a saved scan', async () => {
   const id = open('preview');
   await screen.findByText('Workspace insights');
@@ -121,13 +175,14 @@ it('supports six full-page variants and carries a custom mobile page to a saved 
   fireEvent.click(screen.getByText('Mobile'));
   fireEvent.click(screen.getByText('Edit page content and sections'));
   fireEvent.change(screen.getByLabelText('Page title'), { target: { value: 'My studio' } });
-  fireEvent.click(screen.getByText('Save as project default'));
-  expect(project(id).page).toMatchObject({
-    fit: false,
-    variant: 'Creative',
-    headline: 'My studio',
-    width: 375,
-  });
+  await waitFor(() =>
+    expect(project(id).page).toMatchObject({
+      fit: false,
+      variant: 'Creative',
+      headline: 'My studio',
+      width: 375,
+    }),
+  );
   fireEvent.click(screen.getByText('Inspect'));
   fireEvent.click(await screen.findByText('Run accessibility scan'));
   await waitFor(() => expect(project(id).reports).toHaveLength(1));
@@ -149,7 +204,7 @@ it('supports six full-page variants and carries a custom mobile page to a saved 
 it('captures a snapshot and opens its preview beside the active tokens', async () => {
   const id = open('history');
   fireEvent.change(await screen.findByLabelText('Version name'), { target: { value: 'Baseline' } });
-  fireEvent.click(screen.getByText('Save snapshot'));
+  fireEvent.click(screen.getByText('Capture snapshot'));
   expect(project(id).snapshots[0].name).toBe('Baseline');
   fireEvent.click(screen.getByText('Compare pages'));
   expect(await screen.findByRole('region', { name: 'Reference light page' })).toBeVisible();
@@ -179,7 +234,7 @@ it('recalls a named component variant and preview state together', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Hover' }));
   fireEvent.click(screen.getByText(/Saved recipes/));
   fireEvent.change(screen.getByLabelText('Recipe name'), { target: { value: 'Secondary' } });
-  fireEvent.click(screen.getByText('Save recipe'));
+  fireEvent.click(screen.getByText('Add recipe'));
   fireEvent.click(screen.getByRole('button', { name: 'Default' }));
   await choose('Variant', 'Soft');
   fireEvent.click(screen.getByText('Use Secondary'));
