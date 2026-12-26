@@ -272,7 +272,7 @@ export default function Inspector({ t, theme, edit, go, project: p }: StudioProp
           labels, content meaning and hidden states manually. Automated results cannot certify
           accessibility.
         </p>
-        <button className="black" disabled={busy || filter !== 'None'} onClick={audit}>
+        <button className="button-primary" disabled={busy || filter !== 'None'} onClick={audit}>
           {busy ? 'Checking…' : 'Run accessibility scan'}
         </button>
         {report && (

@@ -202,7 +202,7 @@ export function Example({
             {children ?? (
               <>
                 <h3>Brand library</h3>
-                <p>24 assets shared with the team.</p>
+                <p>24 assets saved in this project.</p>
               </>
             )}
           </article>
@@ -230,7 +230,7 @@ export function Example({
               ))}
             </div>
             <p key={String(active)} className="reveal">
-              {active ? '3 files added today' : '12 shared collections'}
+              {active ? '3 files added today' : '12 collections in this project'}
             </p>
           </div>
         );
@@ -287,7 +287,7 @@ export function Example({
               Info
             </button>
             <span id={tipId} role="tooltip" hidden={!open}>
-              Visible to your team
+              Visible in this preview
             </span>
           </div>
         );

@@ -41,7 +41,7 @@ export default function Motion({ t, theme, edit, project: p }: StudioProps) {
                   : { duration: v.duration / 1000, ease: v.curve, delay: v.delay / 1000 }
             }
           >
-            <button className="black" onClick={() => replay(run + 1)}>
+            <button className="button-primary" onClick={() => replay(run + 1)}>
               Replay
             </button>
           </motion.div>
@@ -182,7 +182,7 @@ export default function Motion({ t, theme, edit, project: p }: StudioProps) {
               setName('');
             }}
           >
-            Save motion
+            Add motion preset
           </button>
         </div>
         {p.motions.map((x) => (

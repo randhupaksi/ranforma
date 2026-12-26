@@ -14,7 +14,37 @@ async function choose(label: string, value: string) {
   await waitFor(() => expect(trigger).toHaveTextContent(value));
 }
 describe('Studio integration', () => {
-  it('stages a color, keeps it across navigation, applies, undoes, redoes and exports', async () => {
+  it('navigates the public tour and creates a project with the selected demo settings', async () => {
+    history.replaceState(null, '', '/');
+    render(<App />);
+    const visit = (name: string) =>
+      fireEvent.click(
+        within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', {
+          name,
+        }),
+      );
+    visit('Platform');
+    expect(screen.getByText('Token explorer')).toBeVisible();
+    visit('About');
+    expect(screen.getByText('What gets saved, where?')).toBeVisible();
+    visit('How it works');
+    fireEvent.click(screen.getByRole('button', { name: 'Remix' }));
+    expect(screen.getByText('Change one role.')).toBeVisible();
+    visit('Live preview');
+    fireEvent.click(screen.getByRole('button', { name: 'Creative' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Playful' }));
+    fireEvent.click(screen.getByRole('button', { name: /Mobile · 375px/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create from preview' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('combobox', { name: 'Starting point' })).toHaveTextContent(
+      'Playful',
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create project' }));
+    expect(await screen.findByRole('region', { name: 'Creative dark page' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Mobile' })).toHaveAttribute('aria-pressed', 'true');
+  }, 15000);
+  it('autosaves a color across navigation, supports undo and redo, then exports it', async () => {
     const id = createProject('Integration', seed());
     history.replaceState(null, '', '/project/' + id + '/color');
     render(<App />);
@@ -26,11 +56,22 @@ describe('Studio integration', () => {
     expect(screen.getByText(/valid opaque/)).toBeVisible();
     fireEvent.change(field, { target: { value: '#ef2955' } });
     click('Set color');
-    expect(button('Apply changes')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull();
+    await waitFor(() =>
+      expect(
+        useStore
+          .getState()
+          .items[id].project.tokens.colors.palette.some((c) => c.value === '#ef2955'),
+      ).toBe(true),
+    );
+    const saveNotice = await screen.findByRole('alert');
+    expect(saveNotice).toHaveTextContent('Save failed · Retry');
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
+    expect(document.querySelector('.toast')).toBeNull();
     click('Live preview');
     await screen.findByText('Workspace insights');
     click('Mobile');
-    click('Apply changes');
+    await waitFor(() => expect(useStore.getState().items[id].project.page.width).toBe(375));
     fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
     expect(button('Redo (Ctrl Shift Z)')).toBeEnabled();
     click('Redo (Ctrl Shift Z)');
@@ -38,20 +79,20 @@ describe('Studio integration', () => {
     await screen.findByText('ranforma-css.css');
     expect(screen.getByText(/--swatch-c0: #ef2955/)).toBeVisible();
   }, 12000);
-  it('keeps locks during shuffle and discards changes', async () => {
+  it('keeps color locks through an automatically saved shuffle', async () => {
     const id = createProject('Colors', seed());
     history.replaceState(null, '', '/project/' + id + '/color');
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'Lock' }));
     fireEvent.click(screen.getByText('Shuffle unlocked'));
     expect(screen.getByLabelText(/HEX/)).toHaveValue('#252525');
-    fireEvent.click(screen.getByText('Discard'));
-    expect(screen.getByText('Lock')).toBeVisible();
+    await waitFor(() => expect(useStore.getState().items[id].draft).toBeUndefined());
+    expect(screen.getByText('Unlock')).toBeVisible();
   });
   it('creates a project from a preset via the entry dialog', async () => {
     history.replaceState(null, '', '/');
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Playful/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Playful/ }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/Project name/), {
       target: { value: 'Example' },
@@ -162,8 +203,7 @@ describe('Studio integration', () => {
     const click = async (name: string) =>
       fireEvent.click(await screen.findByRole('button', { name }));
     await click('Generate color alternative');
-    await click('Use in draft');
-    await click('Apply changes');
+    await click('Use generated tokens');
     await click('Motion');
     fireEvent.click(await screen.findByLabelText('Use spring'));
     expect(await screen.findByText(/Stiffness/)).toBeVisible();
@@ -173,9 +213,14 @@ describe('Studio integration', () => {
     expect(screen.getByLabelText('Wrap items')).toBeChecked();
     await click('Components');
     await choose('Density', 'Compact');
-    await click('Apply changes');
     await click('UX Inspector');
     await waitFor(() => expect(screen.getByText(/Contrast ·/)).toBeVisible());
+    await waitFor(() => {
+      const session = useStore.getState().items[id];
+      expect(session.draft).toBeUndefined();
+      expect(session.project.tokens.layout.mode).toBe('flex');
+      expect(session.project.tokens.components.Button?.density).toBe('Compact');
+    });
     expect(useStore.getState().items[id].project.tokens.components.Button?.density).toBe('Compact');
     expect(useStore.getState().items[id].project.tokens.layout.mode).toBe('flex');
   }, 15000);
@@ -183,20 +228,39 @@ describe('Studio integration', () => {
     const id = createProject('Lifecycle', seed());
     history.replaceState(null, '', '/?projects');
     const view = render(<App />);
-    const record = screen.getByRole('button', { name: 'Lifecycle' }).parentElement!;
-    fireEvent.click(within(record).getByText('Duplicate'));
+    const original = screen
+      .getByRole('button', { name: 'Lifecycle' })
+      .closest<HTMLDivElement>('.record')!;
+    fireEvent.keyDown(
+      within(original).getByRole('button', { name: 'More actions for Lifecycle' }),
+      {
+        key: 'ArrowDown',
+        code: 'ArrowDown',
+      },
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
     await screen.findByRole('heading', { name: 'Overview' });
     view.unmount();
     history.replaceState(null, '', '/?projects');
     render(<App />);
-    fireEvent.click(screen.getByLabelText('Delete Lifecycle copy'));
-    fireEvent.click(screen.getByText('Cancel'));
+    const copy = () =>
+      screen.getByRole('button', { name: 'Lifecycle copy' }).closest<HTMLDivElement>('.record')!;
+    fireEvent.keyDown(
+      within(copy()).getByRole('button', { name: 'More actions for Lifecycle copy' }),
+      { key: 'ArrowDown', code: 'ArrowDown' },
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete project' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('button', { name: 'Lifecycle copy' })).toBeVisible();
-    fireEvent.click(screen.getByLabelText('Delete Lifecycle copy'));
-    fireEvent.click(screen.getByText('Delete project'));
+    fireEvent.keyDown(
+      within(copy()).getByRole('button', { name: 'More actions for Lifecycle copy' }),
+      { key: 'ArrowDown', code: 'ArrowDown' },
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete project' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
     await waitFor(() => expect(screen.queryByText('Lifecycle copy')).toBeNull());
     expect(useStore.getState().items[id].project.name).toBe('Lifecycle');
-  });
+  }, 15000);
   it('carries template selection into the scan target and supports expanded preview', async () => {
     const id = createProject('Preview', seed());
     history.replaceState(null, '', '/project/' + id + '/preview');

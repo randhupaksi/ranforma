@@ -3,7 +3,6 @@ import { adjust } from './colors';
 import { ink, presets, seed, spaces, type Preset, type Theme, type Tokens } from './model';
 import { Select, Split, Check, type StudioProps } from './ui';
 import { Scene } from './Preview';
-import { notify } from './store';
 export default function DNA({ t, theme, edit, fork }: StudioProps) {
   const [style, design] = useState<Preset>('Studio');
   const [industry, context] = useState('Creative');
@@ -122,8 +121,8 @@ export default function DNA({ t, theme, edit, fork }: StudioProps) {
           ))}
         </div>
         <p>
-          Replace only selected groups in both themes. Existing component overrides stay. Apply from
-          the toolbar to save.
+          Replace only selected groups in both themes. Existing component overrides stay. Changes
+          save automatically after a short pause.
         </p>
         <h3>Include in result</h3>
         <div className="row">
@@ -139,13 +138,12 @@ export default function DNA({ t, theme, edit, fork }: StudioProps) {
         <div className="row">
           <button
             disabled={!groups.length}
-            className="black"
+            className="button-primary"
             onClick={() => {
               edit(generated);
-              notify('Generated tokens staged for review');
             }}
           >
-            Use in draft
+            Use generated tokens
           </button>
           <button onClick={() => fork(generated, mode)}>Create new project</button>
         </div>

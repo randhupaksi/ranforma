@@ -20,8 +20,8 @@ export default function History({ project: p, t, edit, go }: StudioProps) {
       <section className="panel stack">
         <h2>Capture this revision</h2>
         <p>
-          A snapshot includes the current token draft. Restoring stages a draft for review. Up to 12
-          named snapshots per project.
+          A snapshot includes the current token changes. Restoring a snapshot saves it
+          automatically. Up to 12 named snapshots per project.
         </p>
         <div className="row">
           <label>
@@ -34,16 +34,16 @@ export default function History({ project: p, t, edit, go }: StudioProps) {
             />
           </label>
           <button
-            className="black"
+            className="button-primary"
             disabled={!name.trim() || p.snapshots.length >= 12}
             onClick={capture}
           >
-            Save snapshot
+            Capture snapshot
           </button>
         </div>
         <p>Compared to applied · {diff(p.tokens)}</p>
       </section>
-      {!p.snapshots.length && <p>No snapshots yet. Save one before trying a new direction.</p>}
+      {!p.snapshots.length && <p>No snapshots yet. Capture one before trying a new direction.</p>}
       {p.snapshots.map((v) => (
         <section className="panel stack" key={v.at}>
           <div className="row spread">
@@ -79,10 +79,10 @@ export default function History({ project: p, t, edit, go }: StudioProps) {
                   disabled={t !== p.tokens}
                   onClick={() => {
                     edit({ ...v.tokens, recipes: v.tokens.recipes });
-                    notify('Snapshot staged. Apply to save or discard to cancel.');
+                    notify('Snapshot restored and saving automatically.', 'success');
                   }}
                 >
-                  Restore as draft
+                  Restore snapshot
                 </button>
                 <button onClick={() => pick(0)}>Close review</button>
                 <button

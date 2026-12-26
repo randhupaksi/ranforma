@@ -363,7 +363,7 @@ export default function Color({ t, theme, edit, project }: StudioProps) {
             <details>
               <summary>Brand modes · {project.brands.length}</summary>
               <p>
-                Save both theme mappings, palette and gradient together. Loading stages a
+                Add a named brand with both theme mappings, palette and gradient. Loading stages a
                 replacement for review.
               </p>
               <div className="row">
@@ -384,7 +384,7 @@ export default function Color({ t, theme, edit, project }: StudioProps) {
                     nameBrand('');
                   }}
                 >
-                  Save brand
+                  Add brand
                 </button>
               </div>
               {project.brands.map((b) => (

@@ -3,7 +3,7 @@ import { categories, formats, generate, type Format, type Category } from './gen
 import { Check, CopyButton, Select, Split, type StudioProps } from './ui';
 import { schema } from './model';
 import { importColors } from './exchange';
-import { download } from './store';
+import { download, notify } from './store';
 const help = {
   'DTCG 2025.10':
     'JSON subset with grouped sRGB colors and aliases, spacing, radius, type sizes and duration. Component settings are excluded.',
@@ -22,7 +22,6 @@ export default function Export({ t, edit }: StudioProps) {
   const [format, set] = useState<Format>('CSS');
   const [scope, select] = useState<Category[]>([...categories]);
   const [mode, choose] = useState<'Both' | 'light' | 'dark'>('Both');
-  const [message, status] = useState('');
   const [incoming, stage] = useState<typeof t.colors>();
   const dtcg = format === 'DTCG 2025.10';
   const content = generate(t, format, scope, mode === 'Both' ? ['light', 'dark'] : [mode]);
@@ -81,20 +80,19 @@ export default function Export({ t, edit }: StudioProps) {
                     const file = e.target.files?.[0];
                     e.target.value = '';
                     stage(undefined);
-                    status('');
                     if (!file) return;
                     try {
                       if (file.size > 512 * 1024) throw Error();
                       stage(importColors(JSON.parse(await file.text()), t.colors));
                     } catch {
-                      status(
+                      notify(
                         'Unsupported palette. Use grouped sRGB colors, direct aliases and complete role mappings under 512 KiB.',
+                        'error',
                       );
                     }
                   }}
                 />
               </label>
-              {message && <p role="alert">{message}</p>}
               {incoming && (
                 <>
                   <div className="row">
@@ -120,8 +118,8 @@ export default function Export({ t, edit }: StudioProps) {
             </details>
           )}
           <small>
-            Exports the current preview, including drafts. For a restorable file, apply changes and
-            choose Backup.
+            Exports the current preview, including edits that are still saving. For a restorable
+            copy, download a project backup from My projects.
           </small>
           <small>
             Component settings are data, not generated widgets. References to omitted groups require
@@ -139,7 +137,7 @@ export default function Export({ t, edit }: StudioProps) {
             <strong>{name}</strong>
             <div className="row">
               <CopyButton value={content} />
-              <button className="black" onClick={() => download(name, content)}>
+              <button className="button-primary" onClick={() => download(name, content)}>
                 Download
               </button>
             </div>

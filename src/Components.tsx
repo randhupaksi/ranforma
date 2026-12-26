@@ -43,7 +43,7 @@ export default function Components({ t, theme, edit, go }: StudioProps) {
                   setName('');
                 }}
               >
-                Save recipe
+                Add recipe
               </button>
               {recipes
                 .filter((x) => x.kind === kind)
